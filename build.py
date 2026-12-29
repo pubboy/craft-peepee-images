@@ -129,7 +129,7 @@ def build():
 <p>맥주요정 피피가 알려 주는 맥주 이야기</p>
 <a class="btn" href="1/">1화부터 보기</a>
 </div>
-<img class="pp" src="assets/peepee.png" width="620" height="900" alt="활짝 웃는 피피">
+<img class="pp" src="assets/peepee.png?v=2" width="961" height="1193" alt="두 팔을 벌린 피피">
 </header>
 <main>
 <h2>전체 {len(eps)}화</h2>

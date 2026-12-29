@@ -14,7 +14,7 @@ h1,h2,h3,.btn,.logo,.list b,.next b{font-family:'Black Han Sans','Noto Sans KR',
 background:repeating-conic-gradient(from 3deg at 50% 62%,var(--ray) 0 5deg,var(--sky) 5deg 15deg)}
 .hero h1{margin:0;font-size:clamp(76px,23vw,150px);line-height:1;color:#fff;-webkit-text-stroke:18px var(--ink);paint-order:stroke fill}
 .hero p{margin:14px 0 18px;background:#fff;border:3px solid var(--ink);padding:4px 14px;font-weight:700}
-.pp{width:min(72vw,330px);margin-top:20px}
+.pp{width:min(82vw,360px);margin-top:20px}
 .home main{max-width:1120px;margin:auto;padding:36px 20px 56px}
 .home h2{margin:0 0 18px;font-size:32px}
 .list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 16px}
@@ -54,6 +54,6 @@ footer a{display:inline-block;padding:8px}
 .hero .say{padding-bottom:28px}
 .hero p{display:inline-block;margin:20px 0}
 .hero .btn{display:table;margin:auto}
-.pp{align-self:end;margin:0;width:min(34vw,370px)}
+.pp{align-self:end;margin:0;width:min(38vw,430px)}
 .list{grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 24px}
 }
