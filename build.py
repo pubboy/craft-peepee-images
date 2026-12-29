@@ -4,8 +4,9 @@
   python3 build.py                                  페이지 다시 만들기
   python3 build.py add <화> <제목> <그림 폴더> <글 파일> <장수> [확인값 파일]
                                                     새 화를 넣고 페이지 다시 만들기
+  python3 build.py reel <화> <영상 파일> <확인값 파일>  이미 넣은 화에 릴스 영상 붙이기
 """
-import hashlib, html, json, pathlib, re, shutil, sys
+import hashlib, html, json, pathlib, re, shutil, subprocess, sys
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -51,6 +52,25 @@ def add(no, title, src, textfile, pages, sums=None):
     im.resize((640, 640 * im.height // im.width), Image.LANCZOS).save(out / 'cover.jpg', quality=86)
     eps.append({'no': no, 'title': title, 'pages': pages, 'text': raw.decode('utf-8').strip()})
     DATA.write_text(json.dumps(sorted(eps, key=lambda e: e['no']), ensure_ascii=False, indent=1) + '\n', 'utf-8')
+
+
+def reel(no, video, sums):
+    no, eps = int(no), load()
+    ep = next((e for e in eps if e['no'] == no), None)
+    if not ep:
+        sys.exit(f'{no}화가 아직 없습니다. 먼저 add로 넣어야 합니다.')
+    data = pathlib.Path(video).read_bytes()
+    if hashlib.sha256(data).hexdigest() not in re.findall(r'\b[0-9a-f]{64}\b', pathlib.Path(sums).read_text('utf-8')):
+        sys.exit('영상이 승인본 확인값과 다릅니다. 아무것도 바꾸지 않았습니다.')
+    out = ROOT / 'episodes' / str(no)
+    (out / 'reel.mp4').write_bytes(data)
+    size = subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
+                                    'stream=width,height', '-of', 'csv=p=0', str(out / 'reel.mp4')], text=True)
+    w, h = map(int, size.strip().split(',')[:2])
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '0.5', '-i', str(out / 'reel.mp4'), '-frames:v', '1',
+                    '-vf', 'scale=720:-2', '-q:v', '3', str(out / 'reel.jpg')], check=True)
+    ep['reel'] = {'w': w, 'h': h, 'v': hashlib.sha256(data).hexdigest()[:8]}
+    DATA.write_text(json.dumps(eps, ensure_ascii=False, indent=1) + '\n', 'utf-8')
 
 
 def article(text):
@@ -144,6 +164,12 @@ def build():
         imgs = '\n'.join(
             f'<img src="../episodes/{n}/{p}.jpg" width="1080" height="1350" alt="피피백서 {n}화 {p}쪽"'
             + (' loading="lazy"' if p > 2 else '') + '>' for p in range(1, e['pages'] + 1))
+        video = ''
+        if e.get('reel'):
+            v = e['reel']
+            video = (f'<section class="reel"><h2>영상으로 보기</h2>'
+                     f'<video controls playsinline preload="none" width="{v["w"]}" height="{v["h"]}" poster="../episodes/{n}/reel.jpg?v={v["v"]}" '
+                     f'src="../episodes/{n}/reel.mp4?v={v["v"]}" aria-label="피피백서 {n}화 영상"></video></section>\n')
         if nxt:
             end = (f'<a class="next" href="../{nxt["no"]}/"><img src="../episodes/{nxt["no"]}/cover.jpg" width="640" height="800" alt="" loading="lazy">'
                    f'<span><b>다음 화</b>{nxt["no"]}화. {esc(nxt["title"])}</span></a>')
@@ -161,7 +187,7 @@ def build():
 <div class="comic">
 {imgs}
 </div>
-{end}
+{video}{end}
 <article>
 <h2>{esc(head)}</h2>
 {body}
@@ -174,4 +200,6 @@ def build():
 if __name__ == '__main__':
     if sys.argv[1:2] == ['add']:
         add(*sys.argv[2:])
+    if sys.argv[1:2] == ['reel']:
+        reel(*sys.argv[2:])
     build()
