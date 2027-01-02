@@ -139,16 +139,22 @@ def page(title, desc, image, url, up, body, cls):
 
 def build():
     eps = load()
+    anis = [e for e in eps if e.get('reel')]
     cards = '\n'.join(
         f'<li><a href="{e["no"]}/"><img src="episodes/{e["no"]}/cover.jpg" width="640" height="800" alt="">'
-        f'<b>{e["no"]}화</b> <span>{esc(e["title"])}</span></a></li>' for e in eps)
+        f'<b>{e["no"]}화</b> <span>{esc(e["title"])}</span></a>'
+        + (f'<a class="ani" href="{e["no"]}/ani/" aria-label="{e["no"]}화 애니로 보기">▶ 애니</a>' if e.get('reel') else '')
+        + '</li>' for e in eps)
+    pick = '<a class="btn" href="1/">웹툰으로 보기</a>'
+    if anis:
+        pick += f'<a class="btn alt" href="{anis[0]["no"]}/ani/">애니로 보기</a>'
     (ROOT / 'index.html').write_text(page(
         '피피백서', '맥주요정 피피가 알려 주는 맥주 이야기. 1화부터 순서대로 보세요.', 'episodes/1/1.jpg', '', '',
         f'''<header class="hero">
 <div class="say">
 <h1>피피백서</h1>
 <p>맥주요정 피피가 알려 주는 맥주 이야기</p>
-<a class="btn" href="1/">1화부터 보기</a>
+<div class="pick">{pick}</div>
 </div>
 <img class="pp" src="assets/peepee.png?v=2" width="961" height="1193" alt="두 팔을 벌린 피피">
 </header>
@@ -160,42 +166,57 @@ def build():
 </main>''', 'home'), 'utf-8')
 
     for i, e in enumerate(eps):
-        n, prev, nxt = e['no'], eps[i - 1] if i else None, eps[i + 1] if i + 1 < len(eps) else None
-        head, body = article(e['text'])
-        imgs = '\n'.join(
-            f'<img src="../episodes/{n}/{p}.jpg" width="1080" height="1350" alt="피피백서 {n}화 {p}쪽"'
-            + (' loading="lazy"' if p > 2 else '') + '>' for p in range(1, e['pages'] + 1))
-        video = ''
+        episode(e, eps[i - 1] if i else None, eps[i + 1] if i + 1 < len(eps) else None, False)
         if e.get('reel'):
-            v = e['reel']
-            video = (f'<section class="reel"><h2>영상으로 보기</h2>'
-                     f'<video controls playsinline preload="none" width="{v["w"]}" height="{v["h"]}" poster="../episodes/{n}/reel.jpg?v={v["v"]}" '
-                     f'src="../episodes/{n}/reel.mp4?v={v["v"]}" aria-label="피피백서 {n}화 영상"></video></section>\n')
-        if nxt:
-            end = (f'<a class="next" href="../{nxt["no"]}/"><img src="../episodes/{nxt["no"]}/cover.jpg" width="640" height="800" alt="" loading="lazy">'
-                   f'<span><b>다음 화</b>{nxt["no"]}화. {esc(nxt["title"])}</span></a>')
-        else:
-            end = (f'<div class="wait"><p><b>여기까지가 최신 화입니다.</b><br>다음 화 소식은 인스타그램에서 알려 드립니다.</p>'
-                   f'<a class="btn" href="{INSTA}">인스타그램 보기</a></div>')
-        links = (f'<a href="../{prev["no"]}/">이전 화</a>' if prev else '') + '<a href="../">전체 목록</a>'
-        d = ROOT / str(n)
-        d.mkdir(exist_ok=True)
-        (d / 'index.html').write_text(page(
-            f'피피백서 {n}화. {e["title"]}', head, f'episodes/{n}/1.jpg', f'{n}/', '../',
-            f'''<nav class="top"><a class="logo" href="../">피피백서</a><span>{n}화. {esc(e["title"])}</span></nav>
+            episode(e, eps[i - 1] if i else None, eps[i + 1] if i + 1 < len(eps) else None, True)
+    print(f'{len(eps)}화까지 만들었습니다.')
+
+
+def episode(e, prev, nxt, ani):
+    """한 화의 페이지. 웹툰은 /N/, 애니는 /N/ani/. 다음 화와 이전 화는 보던 방식으로 잇고, 애니가 없는 화는 웹툰으로 잇는다."""
+    n, up = e['no'], '../../' if ani else '../'
+    head, body = article(e['text'])
+
+    def to(x):
+        return f'{up}{x["no"]}/' + ('ani/' if ani and x.get('reel') else '')
+
+    tabs = ''
+    if e.get('reel'):
+        here = ' aria-current="page"'
+        tabs = (f'<nav class="tabs" aria-label="보는 방식"><a href="{up}{n}/"{"" if ani else here}>웹툰</a>'
+                f'<a href="{up}{n}/ani/"{here if ani else ""}>애니</a></nav>\n')
+    if ani:
+        v = e['reel']
+        show = (f'<div class="reel"><video controls playsinline preload="metadata" width="{v["w"]}" height="{v["h"]}" '
+                f'poster="{up}episodes/{n}/reel.jpg?v={v["v"]}" src="{up}episodes/{n}/reel.mp4?v={v["v"]}" '
+                f'aria-label="피피백서 {n}화 애니"></video></div>')
+    else:
+        show = '<div class="comic">\n' + '\n'.join(
+            f'<img src="{up}episodes/{n}/{p}.jpg" width="1080" height="1350" alt="피피백서 {n}화 {p}쪽"'
+            + (' loading="lazy"' if p > 2 else '') + '>' for p in range(1, e['pages'] + 1)) + '\n</div>'
+    if nxt:
+        end = (f'<a class="next" href="{to(nxt)}"><img src="{up}episodes/{nxt["no"]}/cover.jpg" width="640" height="800" alt="" loading="lazy">'
+               f'<span><b>다음 화</b>{nxt["no"]}화. {esc(nxt["title"])}</span></a>')
+    else:
+        end = (f'<div class="wait"><p><b>여기까지가 최신 화입니다.</b><br>다음 화 소식은 인스타그램에서 알려 드립니다.</p>'
+               f'<a class="btn" href="{INSTA}">인스타그램 보기</a></div>')
+    links = (f'<a href="{to(prev)}">이전 화</a>' if prev else '') + f'<a href="{up}">전체 목록</a>'
+    d = ROOT / str(n) / 'ani' if ani else ROOT / str(n)
+    d.mkdir(parents=True, exist_ok=True)
+    name = f'피피백서 {n}화. {e["title"]}' + (' (애니)' if ani else '')
+    (d / 'index.html').write_text(page(
+        name, head, f'episodes/{n}/1.jpg', f'{n}/' + ('ani/' if ani else ''), up,
+        f'''<nav class="top"><a class="logo" href="{up}">피피백서</a><span>{n}화. {esc(e["title"])}</span></nav>
 <main>
-<h1 class="sr">피피백서 {n}화. {esc(e["title"])}</h1>
-<div class="comic">
-{imgs}
-</div>
-{video}{end}
+<h1 class="sr">{esc(name)}</h1>
+{tabs}{show}
+{end}
 <article>
 <h2>{esc(head)}</h2>
 {body}
 </article>
 <nav class="more">{links}</nav>
 </main>''', 'read'), 'utf-8')
-    print(f'{len(eps)}화까지 만들었습니다.')
 
 
 if __name__ == '__main__':
