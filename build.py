@@ -4,7 +4,8 @@
   python3 build.py                                  페이지 다시 만들기
   python3 build.py add <화> <제목> <그림 폴더> <글 파일> <장수> [확인값 파일]
                                                     새 화를 넣고 페이지 다시 만들기
-  python3 build.py reel <화> <영상 파일> <확인값 파일>  이미 넣은 화에 릴스 영상 붙이기
+  python3 build.py reel <화> <영상 파일> <확인값 파일> [표지 위치 ms]
+                                                    이미 넣은 화에 릴스 영상 붙이기
 """
 import hashlib, html, json, pathlib, re, shutil, subprocess, sys
 from PIL import Image
@@ -54,7 +55,7 @@ def add(no, title, src, textfile, pages, sums=None):
     DATA.write_text(json.dumps(sorted(eps, key=lambda e: e['no']), ensure_ascii=False, indent=1) + '\n', 'utf-8')
 
 
-def reel(no, video, sums):
+def reel(no, video, sums, cover_ms=500):
     no, eps = int(no), load()
     ep = next((e for e in eps if e['no'] == no), None)
     if not ep:
@@ -67,7 +68,7 @@ def reel(no, video, sums):
     size = subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
                                     'stream=width,height', '-of', 'csv=p=0', str(out / 'reel.mp4')], text=True)
     w, h = map(int, size.strip().split(',')[:2])
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '0.5', '-i', str(out / 'reel.mp4'), '-frames:v', '1',
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(int(cover_ms) / 1000), '-i', str(out / 'reel.mp4'), '-frames:v', '1',
                     '-vf', 'scale=720:-2', '-q:v', '3', str(out / 'reel.jpg')], check=True)
     ep['reel'] = {'w': w, 'h': h, 'v': hashlib.sha256(data).hexdigest()[:8]}
     DATA.write_text(json.dumps(eps, ensure_ascii=False, indent=1) + '\n', 'utf-8')
