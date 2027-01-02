@@ -139,22 +139,16 @@ def page(title, desc, image, url, up, body, cls):
 
 def build():
     eps = load()
-    anis = [e for e in eps if e.get('reel')]
     cards = '\n'.join(
         f'<li><a href="{e["no"]}/"><img src="episodes/{e["no"]}/cover.jpg" width="640" height="800" alt="">'
-        f'<b>{e["no"]}화</b> <span>{esc(e["title"])}</span></a>'
-        + (f'<a class="ani" href="{e["no"]}/ani/" aria-label="{e["no"]}화 애니로 보기">▶ 애니</a>' if e.get('reel') else '')
-        + '</li>' for e in eps)
-    pick = '<a class="btn" href="1/">웹툰으로 보기</a>'
-    if anis:
-        pick += f'<a class="btn alt" href="{anis[0]["no"]}/ani/">애니로 보기</a>'
+        f'<b>{e["no"]}화</b> <span>{esc(e["title"])}</span></a></li>' for e in eps)
     (ROOT / 'index.html').write_text(page(
         '피피백서', '맥주요정 피피가 알려 주는 맥주 이야기. 1화부터 순서대로 보세요.', 'episodes/1/1.jpg', '', '',
         f'''<header class="hero">
 <div class="say">
 <h1>피피백서</h1>
 <p>맥주요정 피피가 알려 주는 맥주 이야기</p>
-<div class="pick">{pick}</div>
+<a class="btn" href="1/">1화부터 보기</a>
 </div>
 <img class="pp" src="assets/peepee.png?v=2" width="961" height="1193" alt="두 팔을 벌린 피피">
 </header>
